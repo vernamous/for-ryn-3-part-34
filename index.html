@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Late Valentine for Ryn</title>
+<style>
+  /* Basic reset */
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    margin: 0; padding:0;
+    height: 100vh;
+    font-family: 'Georgia', serif;
+    background: #fff4ed;
+    color: #4a2e2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #askScreen, #celebrateScreen {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.7s ease;
+  }
+  #askScreen {
+    background: linear-gradient(135deg, #f7d5d5, #f1e8dc);
+    z-index: 10;
+  }
+  h1 {
+    font-size: clamp(1.8rem, 6vw, 2.5rem);
+    margin: 0 0 0.2em 0;
+    text-align: center;
+  }
+  p.subtitle {
+    font-size: clamp(0.9rem, 3vw, 1.2rem);
+    margin: 0 0 1.5em 0;
+    color: #6a4747;
+    text-align: center;
+  }
+  .buttons {
+    display: flex;
+    gap: 1.5em;
+  }
+  button {
+    border: none;
+    border-radius: 50px;
+    padding: 0.7em 2.4em;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+    box-shadow: 0 6px 15px rgba(201, 74, 114, 0.35);
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #yesBtn {
+    background-color: #c94a73;
+    color: white;
+  }
+  #noBtn {
+    background: #f4e5eb;
+    color: #7c3b4c;
+    box-shadow: 0 3px 8px rgba(124,59,76,0.25);
+  }
+  #statusLine {
+    margin-top: 1em;
+    font-weight: 600;
+    min-height: 1.3em;
+    color: #8a4c55;
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  /* Celebrate screen */
+  #celebrateScreen {
+    background: #08070b;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+    flex-direction: column;
+    padding: 20px 15px;
+  }
+  #celebrateScreen.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #flowerCanvas {
+    width: 100vw;
+    height: 70vh;
+    max-height: 500px;
+    display: block;
+  }
+  .captionBox {
+    margin-top: 20px;
+    text-align: center;
+    max-width: 600px;
+    color: #ff9aad;
+    text-shadow: 0 2px 8px #000;
+  }
+  .captionBox h2 {
+    margin: 0 0 0.3em 0;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+  }
+  .captionBox p {
+    margin: 0 0 10px 0;
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    color: #ffccd5;
+  }
+  .captionBox small {
+    color: #b9a9b5;
+    font-size: 0.8rem;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 520px) {
+    button {
+      font-size: 1rem;
+      padding: 0.6em 1.8em;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Ask Screen -->
+<div id="askScreen" role="main" aria-label="Valentine's Day question">
+  <h1>Ryn, would you be my Valentine?</h1>
+  <p class="subtitle">Fashionably late, but I meant it all along.</p>
+  <div class="buttons">
+    <button id="yesBtn" aria-pressed="false" aria-label="Yes, I will be your Valentine">Yes</button>
+    <button id="noBtn" aria-pressed="false" aria-label="No, I will not be your Valentine">No</button>
+  </div>
+  <div id="statusLine" aria-live="polite"></div>
+</div>
+
+<!-- Celebrate Screen -->
+<div id="celebrateScreen" aria-hidden="true">
+  <canvas id="flowerCanvas" role="img" aria-label="Spinning 3D lily bouquet"></canvas>
+  <div class="captionBox" role="contentinfo">
+    <h2>Ryn, officially my Valentine!</h2>
+    <p>If I had a single flower for every time I think about you, I could walk forever in my garden.</p>
+    <small>this is what happens when I hyperfixate/get bored lmao</small>
+  </div>
+</div>
+
+<!-- Three.js CDN -->
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+
+  // Elements
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+  const statusLine = document.getElementById('statusLine');
+  const askScreen = document.getElementById('askScreen');
+  const celebrateScreen = document.getElementById('celebrateScreen');
+  const canvas = document.getElementById('flowerCanvas');
+
+  // Animate button scales
+  let noScale = 1;
+  let yesScale = 1;
+  let noClicks = 0;
+
+  const noMessages = [
+    "Yes is waiting for you...",
+    "No is getting bigger!",
+    "Think about the flowers!",
+    "Come on, tap Yes!"
+  ];
+
+  noBtn.addEventListener('click', () => {
+    noScale = Math.min(noScale + 0.25, 3.2);
+    yesScale = Math.max(yesScale - 0.15, 0.45);
+    noBtn.style.transform = `scale(${noScale})`;
+    yesBtn.style.transform = `scale(${yesScale})`;
+
+    statusLine.textContent = noMessages[Math.min(noClicks, noMessages.length - 1)];
+    noClicks++;
+  });
+
+  yesBtn.addEventListener('click', () => {
+    // Fade out ask screen and fade in celebrate screen
+    askScreen.style.pointerEvents = "none";
+    askScreen.style.transition = "opacity 0.8s ease";
+    askScreen.style.opacity = "0";
+
+    celebrateScreen.style.pointerEvents = "auto";
+    celebrateScreen.classList.add('active');
+
+    // Start the 3D bouquet after fade out:
+    setTimeout(() => {
+      askScreen.style.display = "none";
+      init3DBouquet();
+    }, 800);
+  });
+
+  // 3D Bouquet variables
+  let scene, camera, renderer, bouquetGroup, animationId;
+
+  function createPetalMaterial() {
+    return new THREE.MeshStandardMaterial({
+      color: 0xffc9d1,
+      roughness: 0.4,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+    });
+  }
+
+  function createPetalGeometry() {
+    // Approximate a petal shape using simple geometry
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.bezierCurveTo(0.15, 0.4, 0.2, 0.9, 0, 1.2);
+    shape.bezierCurveTo(-0.2, 0.9, -0.15, 0.4, 0, 0);
+
+    const extrudeSettings = { depth: 0.15, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 3 };
+    return new THREE.ExtrudeGeometry(shape, extrudeSettings);
+  }
+
+  function createFlower() {
+    const flowerGroup = new THREE.Group();
+
+    const petalGeo = createPetalGeometry();
+    const petalMat = createPetalMaterial();
+
+    for (let i = 0; i < 6; i++) {
+      const petal = new THREE.Mesh(petalGeo, petalMat);
+      petal.rotation.x = -Math.PI / 2; // rotate flat
+      petal.rotation.z = (i * Math.PI) / 3;
+      petal.position.z = 0.05; // slightly raise petals over center
+      flowerGroup.add(petal);
+    }
+
+    // Center golden sphere
+    const centerGeo = new THREE.SphereGeometry(0.24, 24, 20);
+    const centerMat = new THREE.MeshStandardMaterial({ color: 0xf2ba2e, roughness: 0.3, metalness: 0.9 });
+    const center = new THREE.Mesh(centerGeo, centerMat);
+    center.position.z = 0.12;
+    flowerGroup.add(center);
+
+    return flowerGroup;
+  }
+
+  function createStem(length = 2.7) {
+    const stemGeo = new THREE.CylinderGeometry(0.05, 0.07, length, 16);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7c47, roughness: 0.6, metalness: 0.07 });
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.position.y = -length/2;
+    return stem;
+  }
+
+  function init3DBouquet() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#08070b'); // dark starry background - no stars for simplicity
+
+    camera = new THREE.PerspectiveCamera(
+      40,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 0, 12);
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+    const keyLight = new THREE.DirectionalLight(0xffe9d0, 1.2);
+    keyLight.position.set(5, 8, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xff9ebb, 0.7);
+    fillLight.position.set(-4, -3, -5);
+    scene.add(fillLight);
+
+    bouquetGroup = new THREE.Group();
+    scene.add(bouquetGroup);
+
+    // Arrange flowers in a compact cluster — 3 rows x 4 columns grid with stagger
+    const spacing = 2.2;
+    const rows = 3;
+    const cols = 4;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const flower = createFlower();
+        const stem = createStem();
+
+        const offsetX = (row % 2 === 0) ? 0 : spacing / 2;
+
+        const x = col * spacing - ((cols - 1) * spacing) / 2 + offsetX;
+        const y = row * spacing * 0.8;
+
+        flower.position.set(x, y, 0);
+        stem.position.set(x, y, 0);
+
+        bouquetGroup.add(stem);
+        bouquetGroup.add(flower);
+      }
+    }
+    bouquetGroup.position.y = -spacing * rows * 0.3;
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animate rotation
+    function animate() {
+      animationId = requestAnimationFrame(animate);
+      bouquetGroup.rotation.y += 0.008;
+      renderer.render(scene, camera);
+    }
+    animate();
+  }
+</script>
+
+</body>
+</html>
